@@ -1,5 +1,7 @@
 # ClutchFactor
 
+[Launch ClutchFactor ↗](https://aangell1.github.io/angell-labs/#clutch-factor)
+
 Match peak NBA teams across eras and play out 10,000 games and playoff series.
 
 Open index.html in a recent browser. No install, server or network access is required.
