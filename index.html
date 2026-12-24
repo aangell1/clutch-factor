@@ -1,0 +1,349 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ClutchFactor • Angell Labs</title>
+<style>
+* {
+    box-sizing: border-box
+}
+
+body {
+    margin: 0;
+    background: #101116;
+    color: #f8f8fb;
+    font: 16px/1.48 -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+    --a: #ffb955;
+    --b: #c1b1ff
+}
+
+main {
+    max-width: 1100px;
+    width: 93%;
+    margin: 28px auto
+}
+
+h1,
+h2,
+h3,
+p {
+    margin: 0 0 12px
+}
+
+h1 {
+    font-size: clamp(38px, 6vw, 68px);
+    line-height: 1;
+    letter-spacing: -.06em
+}
+
+h2 {
+    letter-spacing: -.04em
+}
+
+p,
+small,
+footer {
+    color: #b9bcca
+}
+
+header,
+footer,
+.row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px
+}
+
+header,
+footer,
+.tag {
+    font: 12px/1.6 ui-monospace, monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase
+}
+
+header {
+    color: var(--a);
+    margin-bottom: 26px
+}
+
+footer {
+    margin: 24px auto;
+    text-transform: none;
+    letter-spacing: 0
+}
+
+a {
+    color: inherit
+}
+
+button,
+select,
+input,
+textarea {
+    font: inherit;
+    color: inherit;
+    border: 1px solid #414451;
+    background: #252833;
+    border-radius: 10px;
+    padding: 11px;
+    max-width: 100%;
+    min-width: 0
+}
+
+button {
+    cursor: pointer;
+    font-weight: 650
+}
+
+button:hover {
+    border-color: var(--a)
+}
+
+button:disabled {
+    opacity: .45;
+    cursor: default
+}
+
+.hot {
+    background: var(--a);
+    color: #11141a;
+    border-color: transparent
+}
+
+label {
+    display: block;
+    font-size: 14px;
+    font-weight: 550;
+    margin: 14px 0
+}
+
+label input,
+label select,
+textarea {
+    display: block;
+    width: 100%;
+    margin-top: 6px
+}
+
+input[type=range] {
+    padding: 0;
+    accent-color: var(--a)
+}
+
+output {
+    float: right;
+    color: var(--a)
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: 1fr 1.7fr;
+    gap: 16px;
+    margin: 22px 0
+}
+
+.panel {
+    min-width: 0;
+    background: #1a1c24;
+    border: 1px solid #30323d;
+    padding: clamp(14px, 2vw, 24px);
+    border-radius: 20px
+}
+
+.metrics {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 16px 0
+}
+
+.metrics div {
+    flex: 1;
+    background: #101218;
+    border-radius: 12px;
+    padding: 14px;
+    min-width: 116px
+}
+
+.metrics b {
+    display: block;
+    font-size: clamp(21px, 3vw, 34px);
+    letter-spacing: -1px;
+    color: var(--a)
+}
+
+.bar {
+    height: 12px;
+    background: #393b49;
+    border-radius: 9px;
+    overflow: hidden;
+    margin: 9px 0 17px
+}
+
+.bar i {
+    display: block;
+    height: 100%;
+    background: var(--a)
+}
+
+svg,
+canvas {
+    width: 100%;
+    display: block
+}
+
+summary {
+    cursor: pointer;
+    margin: 14px 0;
+    color: var(--a)
+}
+
+.tag {
+    color: var(--a)
+}
+
+.big {
+    font-size: clamp(32px, 5vw, 60px);
+    font-weight: 750;
+    letter-spacing: -.045em
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 14px
+}
+
+td,
+th {
+    padding: 8px;
+    border-bottom: 1px solid #393b47;
+    text-align: left
+}
+
+button:focus-visible {
+    outline: 3px solid white
+}
+
+@media(max-width:720px) {
+    .grid {
+        grid-template-columns: 1fr
+    }
+
+    main {
+        margin: 14px auto
+    }
+
+    .metrics div {
+        padding: 10px;
+        min-width: 85px
+    }
+
+    header {
+        margin-bottom: 16px
+    }
+}
+</style>
+<main><header><b>◩ &nbsp; Angell Labs</b><span>Basketball</span></header><h1>ClutchFactor</h1><p>Match peak NBA teams across eras and play out 10,000 games and playoff series.</p><div id="root"></div><footer>Built by Austin Angell · Runs locally <a href="https://github.com/fivethirtyeight/data/tree/master/nba-elo">FiveThirtyEight NBA Elo · CC BY 4.0 ↗</a></footer></main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id),
+    root = $('root'),
+    val = id => $(id).value,
+    num = id => +val(id),
+    put = (id, s) => $(id).innerHTML = s;
+const btn = (id, t, c = '') => '<button class="' + c + '" id="' + id + '">' + t + '</button>';
+const select = (id, t, list, d) => '<label>' + t + '<select id="' + id + '">' + list.map(x => '<option ' + (x === d ? 'selected' : '') + '>' + x + '</option>').join('') + '</select></label>';
+const range = (id, t, a, b, v, s = 1) => '<label>' + t + '<output>' + v + '</output><input id="' + id + '" type="range" min="' + a + '" max="' + b + '" value="' + v + '" step="' + s + '" oninput="this.previousElementSibling.value=this.value"></label>';
+const metrics = list => '<div class="metrics">' + list.map(([k, v]) => '<div><small>' + k + '</small><b>' + v + '</b></div>').join('') + '</div>';
+const grid = (a, b) => '<div class="grid"><div class="panel">' + a + '</div><div class="panel">' + b + '</div></div>';
+const bar = x => '<div class="bar"><i style="width:' + Math.max(0, Math.min(100, x)) + '%"></i></div>';
+const money = x => '$' + Math.round(x).toLocaleString('en-US'),
+    pct = x => (100 * x).toFixed(1) + '%';
+
+function plot(lines) {
+    const all = lines.flat(),
+        lo = Math.min(...all),
+        hi = Math.max(...all);
+    return '<svg viewBox="0 0 500 180" role="img" aria-label="Trend chart">' + [20, 65, 110, 155].map(y => '<path d="M0 ' + y + 'H500" stroke="#363845"/>').join('') + lines.map((l, k) => '<polyline stroke="' + (k ? '#c1b1ff' : 'var(--a)') + '" stroke-width="3" fill="none" points="' + l.map((v, i) => [5 + i * 490 / Math.max(1, l.length - 1), 155 - 135 * (v - lo) / (hi - lo || 1)]).join(' ') + '"/>').join('') + '</svg>'
+}
+const save = (k, v) => {
+        try {
+            localStorage.setItem(k, JSON.stringify(v));
+            return true
+        } catch {
+            return false
+        }
+    },
+    load = (k, d) => {
+        try {
+            return JSON.parse(localStorage.getItem(k)) ?? d
+        } catch {
+            return d
+        }
+    };
+const [teams, w] = [{
+        "Hawks": [1701.18, 2015],
+        "Knicks": [1708.85, 1993],
+        "Celtics": [1815.69, 1986],
+        "Rockets": [1699.54, 1994],
+        "Pistons": [1778.76, 1989],
+        "Pacers": [1697.23, 2014],
+        "Kings": [1722.13, 2003],
+        "Bucks": [1719.84, 1985],
+        "Nets": [1664.33, 2003],
+        "Cavaliers": [1765.24, 2009],
+        "Suns": [1742.87, 2007],
+        "Warriors": [1813.63, 2015],
+        "Trailblazers": [1719.21, 2000],
+        "Jazz": [1765.67, 1998],
+        "Clippers": [1743.11, 2015],
+        "Lakers": [1779.29, 2000],
+        "Wizards": [1599.65, 1982],
+        "Sixers": [1777.07, 1983],
+        "Nuggets": [1697.67, 2013],
+        "Bulls": [1853.1, 1996],
+        "Spurs": [1771.19, 2012],
+        "Thunder": [1749.16, 2014],
+        "Mavericks": [1773.13, 2007],
+        "Pelicans": [1687.43, 2008],
+        "Heat": [1774.35, 2013],
+        "Timberwolves": [1703.15, 2004],
+        "Magic": [1781.76, 2010],
+        "Grizzlies": [1700.88, 2013],
+        "Raptors": [1634.73, 2015],
+        "Hornets": [1565.47, 2010]
+    },
+    [2.3416977926235916, 0.5824651505913915]
+];
+const names = Object.keys(teams).sort(),
+    pick = (id, t, d) => select(id, t, names, d) + range(id + 'form', 'Form adjustment · Elo', -150, 150, 0, 5) + select(id + 'out', 'Absent starters', [0, 1, 2, 3]);
+root.innerHTML = grid(pick('a', 'Side A', 'Bulls') + pick('b', 'Side B', 'Warriors') + select('home', 'Home court', ['Neutral', 'Side A', 'Side B']) + btn('run', 'Simulate 10,000 games', 'hot'), '<div id="board"></div>');
+
+function sim() {
+    const team = id => teams[val(id)][0] + num(id + 'form') - 55 * num(id + 'out');
+    const p = 1 / (1 + Math.exp(-w[0] * (team('a') - team('b')) / 400 - w[1] * [0, 1, -1][$('home').selectedIndex]));
+    let wins = 0,
+        series = 0;
+    const lengths = [0, 0, 0, 0];
+    for (let i = 0; i < 10000; i++) {
+        wins += Math.random() < p;
+        let a = 0,
+            b = 0;
+        while (a < 4 && b < 4) {
+            if (Math.random() < p) a++;
+            else b++
+        }
+        series += a === 4;
+        lengths[a + b - 4]++
+    }
+    const name = id => teams[val(id)][1] + ' ' + val(id);
+    put('board', '<div class="tag">Peak pregame ratings · 1980–2015</div><div class="row"><h2>' + name('a') + '</h2>vs<h2>' + name('b') + '</h2></div><div class="row big"><span style="color:var(--a)">' + pct(p) + '</span>' + pct(1 - p) + '</div>' + bar(p * 100) + metrics([
+        ['A wins', wins],
+        ['B wins', 10000 - wins],
+        ['A takes series', pct(series / 10000)]
+    ]) + '<h3>Best of seven · series length</h3>' + lengths.map((n, i) => '<div class="row">' + (i + 4) + ' games <b>' + pct(n / 10000) + '</b></div>' + bar(n / 100)).join('') + '<small>Independent games with fixed home advantage. Each missing starter costs 55 Elo by design. Adjustments and cross-era comparisons are hypothetical.</small><details><summary>Under the hood</summary>Logistic regression on pregame Elo difference and court location. Trained on 37,268 games through 2011. On 5,018 games from 2012–15, accuracy was 66.58% and log loss was 0.603. Franchise labels follow the source.</details>')
+}
+$('run').onclick = sim;
+root.onchange = sim;
+sim()
+</script></html>
