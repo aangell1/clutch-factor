@@ -6,14 +6,51 @@ Match peak NBA teams across eras and play out 10,000 games and playoff series.
 
 Open index.html in a recent browser. No install, server or network access is required.
 
+![Interactive demo](preview.jpg)
+
 ## How it works
 
 Franchise peaks are the maximum pregame rating per franchise in 1980–2015. The model is fit without an intercept to keep neutral matchups symmetric. The playoff simulator treats each game as independent. The model cannot account for changes in rules across eras. Derived from FiveThirtyEight NBA Elo data under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 [FiveThirtyEight NBA Elo · CC BY 4.0](https://github.com/fivethirtyeight/data/tree/master/nba-elo)
 
-## Reproduce the model
+## A reproducible matchup
 
-Use Python 3.12 with numpy 1.26.4 and scikit-learn 1.5.1. Download [nbaallelo.csv](https://raw.githubusercontent.com/fivethirtyeight/data/master/nba-elo/nbaallelo.csv) into this directory and run `python3 train.py`. The script writes nba.json. The shipped app already embeds the ratings and coefficients at the start of its basketball logic.
+Choose the 1996 Bulls and 2015 Warriors, neutral court and seed 42. Side A has a 55.8% chance in game one. The exact series probability is 62.4%. The seeded simulation returns 62.9%. Move the seed and only the sampled results should move.
 
-On 5,018 games in seasons 2012–15, logistic regression had 0.6030 log loss versus 0.6040 for histogram gradient boosting. This is a model selection comparison on a shared validation window. A new holdout would be needed for an independent estimate. The simulator uses the simpler logistic model.
+## Two ways to answer the same question
+
+The logistic model uses the Elo difference divided by 400 and a court indicator of −1, 0 or 1. The court schedule follows 2–2–1–1–1 when either team has home advantage. Rest and injuries across games are held fixed. Missing starters subtract a hypothetical 55 rating points each.
+
+The exact solver starts with unit probability at (0, 0). From score (a, b), it sends a fraction p to (a+1, b) and the remainder to (a, b+1). Scores with four wins absorb probability. This uses 16 transient states. A separate simulator samples 10,000 paths and counts terminal scores. For two equal neutral teams, the respective probabilities of four, five, six and seven games are 12.5%, 25%, 31.25% and 31.25%.
+
+## Model selection
+
+| Model | Accuracy | Log loss ↓ | Brier score ↓ |
+| --- | ---: | ---: | ---: |
+| Logistic regression | 66.58% | 0.6030 | 0.2083 |
+| Histogram gradient boosting | 66.60% | 0.6040 | 0.2087 |
+
+Training uses 37,268 games in the 1980–2011 seasons. Validation uses 5,018 later games. Duplicate team-perspective rows are excluded. Only the pregame ratings enter the features. Peak ratings populate the matchup picker, so the peak matchup experiment is separate from the historical evaluation. The small differences do not establish statistical superiority.
+
+From the repository root, reproduce both fits and verify the embedded browser parameters.
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+curl -fL https://raw.githubusercontent.com/fivethirtyeight/data/master/nba-elo/nbaallelo.csv -o nbaallelo.csv
+python train.py --verify
+```
+
+The command also writes nba.json for inspection. The browser does not download the data.
+
+## Development
+
+The standalone page includes its styles, data and JavaScript. Look between the ENGINE START and ENGINE END comments in [index.html](index.html) for the calculation exercised by [the tests](engine.test.cjs). Run the following from the repository root with Node.js 22 or later.
+
+```sh
+node --test engine.test.cjs
+```
+
+GitHub Actions runs these tests on pushes and pull requests. The [portfolio browser suite](https://github.com/aangell1/angell-labs/blob/main/smoke.cjs) exercises the embedded version. The portfolio uses a published snapshot, so changing this repository alone does not update the live demo.

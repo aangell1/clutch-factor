@@ -315,35 +315,68 @@ const [teams, w] = [{
     },
     [2.3416977926235916, 0.5824651505913915]
 ];
+// ENGINE START
+// State (a,b) records wins before the next game. Probability mass stops at four.
+function exactSeries(probs) {
+    const mass = Array.from({length:5}, () => Array(5).fill(0));
+    const lengths = [0,0,0,0];
+    mass[0][0] = 1;
+    for (let a=0; a<4; a++) {
+        for (let b=0; b<4; b++) {
+            const p = probs[a+b];
+            mass[a+1][b] += mass[a][b] * p;
+            mass[a][b+1] += mass[a][b] * (1-p);
+        }
+    }
+    for (let i=0; i<4; i++) lengths[i] = mass[4][i] + mass[i][4];
+    return {win: mass[4].reduce((a,b)=>a+b), lengths};
+}
+
+function sampleSeries(probs, seed, n=10000) {
+    const random = () => (seed=seed*16807%2147483647)/2147483647;
+    let wins=0, series=0;
+    const lengths=[0,0,0,0];
+    for(let i=0;i<n;i++){
+        let a=0,b=0;
+        while(a<4 && b<4) {
+            if(random()<probs[a+b]) a++; else b++;
+            if(a+b===1) wins+=a;
+        }
+        series+=a===4;
+        lengths[a+b-4]++;
+    }
+    return {wins,win:series/n,lengths:lengths.map(x=>x/n)};
+}
+
+function schedule(gap, court, weights) {
+    return [1,1,-1,-1,1,-1,1].map(side =>
+        1/(1+Math.exp(-weights[0]*gap/400-weights[1]*court*side)));
+}
+// ENGINE END
+
 const names = Object.keys(teams).sort(),
     pick = (id, t, d) => select(id, t, names, d) + range(id + 'form', 'Form adjustment · Elo', -150, 150, 0, 5) + select(id + 'out', 'Absent starters', [0, 1, 2, 3]);
-root.innerHTML = grid(pick('a', 'Side A', 'Bulls') + pick('b', 'Side B', 'Warriors') + select('home', 'Home court', ['Neutral', 'Side A', 'Side B']) + btn('run', 'Simulate 10,000 games', 'hot'), '<div id="board"></div>');
+root.innerHTML = grid(pick('a', 'Side A', 'Bulls') + pick('b', 'Side B', 'Warriors') + select('home', 'Home court · 2–2–1–1–1', ['Neutral', 'Side A', 'Side B']) + range('seed','Simulation seed',1,999,42) + btn('run', 'Simulate 10,000 games', 'hot'), '<div id="board"></div>');
 
-function sim() {
-    const team = id => teams[val(id)][0] + num(id + 'form') - 55 * num(id + 'out');
-    const p = 1 / (1 + Math.exp(-w[0] * (team('a') - team('b')) / 400 - w[1] * [0, 1, -1][$('home').selectedIndex]));
-    let wins = 0,
-        series = 0;
-    const lengths = [0, 0, 0, 0];
-    for (let i = 0; i < 10000; i++) {
-        wins += Math.random() < p;
-        let a = 0,
-            b = 0;
-        while (a < 4 && b < 4) {
-            if (Math.random() < p) a++;
-            else b++
-        }
-        series += a === 4;
-        lengths[a + b - 4]++
-    }
-    const name = id => teams[val(id)][1] + ' ' + val(id);
-    put('board', '<div class="tag">Peak pregame ratings · 1980–2015</div><div class="row"><h2>' + name('a') + '</h2>vs<h2>' + name('b') + '</h2></div><div class="row big"><span style="color:var(--a)">' + pct(p) + '</span>' + pct(1 - p) + '</div>' + bar(p * 100) + metrics([
-        ['A wins', wins],
-        ['B wins', 10000 - wins],
-        ['A takes series', pct(series / 10000)]
-    ]) + '<h3>Best of seven · series length</h3>' + lengths.map((n, i) => '<div class="row">' + (i + 4) + ' games <b>' + pct(n / 10000) + '</b></div>' + bar(n / 100)).join('') + '<small>Independent games with fixed home advantage. Each missing starter costs 55 Elo by design. Adjustments and cross-era comparisons are hypothetical.</small><details><summary>Under the hood</summary>Logistic regression on pregame Elo difference and court location. Trained on 37,268 games through 2011. On 5,018 games from 2012–15, accuracy was 66.58% and log loss was 0.603. Franchise labels follow the source.</details>')
+
+function sim(){
+    const team=id=>teams[val(id)][0]+num(id+'form')-55*num(id+'out');
+    const probs=schedule(team('a')-team('b'),[0,1,-1][$('home').selectedIndex],w);
+    const truth=exactSeries(probs),sample=sampleSeries(probs,num('seed'));
+    const name=id=>teams[val(id)][1]+' '+val(id);
+    const rows=truth.lengths.map((x,i)=>'<tr><td>'+(4+i)+' games</td><td>'+pct(x)+'</td><td>'+pct(sample.lengths[i])+'</td></tr>').join('');
+    put('board','<div class="tag">Game one · peak ratings from 1980–2015</div>'+
+        '<div class="row"><h2>'+name('a')+'</h2>vs<h2>'+name('b')+'</h2></div>'+
+        '<div class="row big"><span style="color:var(--a)">'+pct(probs[0])+'</span>'+pct(1-probs[0])+'</div>'+bar(100*probs[0])+
+        '<h3>Chance of side A winning the series</h3>'+metrics([
+          ['Exact',pct(truth.win)],['Simulated',pct(sample.win)],
+          ['Gap in points',(Math.abs(truth.win-sample.win)*100).toFixed(2)]])+
+        '<table><tr><th>Series length</th><th>Exact</th><th>10,000 trials</th></tr>'+rows+'</table>'+
+        '<p>Side A took the opener '+sample.wins.toLocaleString('en-US')+' times. Change the seed to repeat the experiment with different draws.</p>'+
+        '<details><summary>Why compare two answers?</summary>The exact calculation passes probability through every possible series score. Simulation samples paths through the same scores. Agreement checks the simulation, while historical games test the model. Each missing starter costs 55 Elo by design. Cross-era matchups are hypothetical.</details>'+
+        '<details><summary>Historical validation</summary>A logistic regression fit on 37,268 games through 2011 used pregame Elo and court location. On 5,018 games from 2012–15 it scored 66.58% accuracy and 0.603 log loss. Each game is independent given its venue and ratings.</details>');
 }
-$('run').onclick = sim;
-root.onchange = sim;
+$('run').onclick=sim;
+root.onchange=sim;
 sim()
 </script></html>
