@@ -21,3 +21,22 @@ test('reproducible Monte Carlo tracks exact probability',()=>{
     assert.deepEqual(trial,sampleSeries(p,42));
     assert(Math.abs(trial.win-exactSeries(p).win)<.02);
 });
+test('every reachable live score reconciles the next two outcomes',()=>{
+    for(const court of [-1,0,1]){
+        const p=schedule(82,court,weights);
+        for(let i=0;i<4;i++)for(let j=0;j<4;j++){
+            const x=exactSeries(p,i,j);
+            const weighted=p[i+j]*exactSeries(p,i+1,j).win+
+                (1-p[i+j])*exactSeries(p,i,j+1).win;
+            assert(Math.abs(weighted-x.win)<1e-12);
+            assert(Math.abs(x.lengths.reduce((a,b)=>a+b)-1)<1e-12);
+            assert(Math.abs(sampleSeries(p,42,10000,i,j).win-x.win)<.025);
+        }
+    }
+});
+test('a deciding game has no shorter possible outcome',()=>{
+    const p=schedule(-105,1,weights);
+    assert.equal(exactSeries(p,3,3).win,p[6]);
+    assert.deepEqual(sampleSeries(p,123,5000,3,3).lengths,[0,0,0,1]);
+    assert.equal(exactSeries(Array(7).fill(.5),0,3).win,1/16);
+});

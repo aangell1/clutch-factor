@@ -18,6 +18,14 @@ Franchise peaks are the maximum pregame rating per franchise in 1980–2015. The
 
 Choose the 1996 Bulls and 2015 Warriors, neutral court and seed 42. Side A has a 55.8% chance in game one. The exact series probability is 62.4%. The seeded simulation returns 62.9%. Move the seed and only the sampled results should move.
 
+## What is the next game worth?
+
+Pick the same franchise on both sides with neutral court and matching adjustments. Click row 0, column 3 in the score grid. Side A must win four straight fair games. The exact chance is 6.25%. Move to 3–3 and the next game decides the series.
+
+Each cell conditions on a different starting score (a, b). The next game's venue uses the index a + b, so moving to a later state preserves the 2–2–1–1–1 schedule. The displayed swing is the difference in eventual series probability between winning and losing the next game.
+
+The tests use the law of total probability at all 16 live scores under all three venue settings. They also verify that a deciding game puts all remaining probability on a seven-game series. The final length table counts games already played.
+
 ## Two ways to answer the same question
 
 The logistic model uses the Elo difference divided by 400 and a court indicator of −1, 0 or 1. The court schedule follows 2–2–1–1–1 when either team has home advantage. Rest and injuries across games are held fixed. Missing starters subtract a hypothetical 55 rating points each.
